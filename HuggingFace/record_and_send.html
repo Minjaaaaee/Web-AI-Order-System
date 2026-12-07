@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <title>🎙️ 음성 녹음</title>
+</head>
+<body>
+    <h2>🎤 마이크로 말하고 추천받기</h2>
+    <button onclick="startRecording()">녹음 시작 (10초)</button>
+
+    <script>
+    function startRecording() {
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        const mediaRecorder = new MediaRecorder(stream);
+        const audioChunks = [];
+        mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+        mediaRecorder.onstop = () => {
+            const audioBlob = new Blob(audioChunks, { type: "audio/wav" });
+            const formData = new FormData();
+            formData.append("audio", audioBlob, "voice.wav");
+
+            fetch("http://localhost:8000/process", {
+            method: "POST",
+            body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+            alert("☕ 추천 메뉴: " + data.recommendation);
+            });
+        };
+
+        mediaRecorder.start();
+        setTimeout(() => mediaRecorder.stop(), 10000); // 10초 후 자동 종료
+        });
+    }
+    </script>
+</body>
+</html>
